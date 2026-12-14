@@ -1,6 +1,6 @@
 package cl.duoc.barriodigital.audit.adapter.out.messaging;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 import java.time.Instant;
 import java.util.UUID;
