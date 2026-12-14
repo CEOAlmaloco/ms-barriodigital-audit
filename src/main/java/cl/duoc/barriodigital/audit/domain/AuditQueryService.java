@@ -2,10 +2,10 @@ package cl.duoc.barriodigital.audit.domain;
 
 import cl.duoc.barriodigital.audit.adapter.in.web.dto.AuditEventView;
 import cl.duoc.barriodigital.audit.adapter.in.web.dto.AuditPageView;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -59,7 +59,7 @@ public class AuditQueryService {
             Instant to,
             int page,
             int size) {
-        Specification<AuditEntry> spec = Specification.where(null);
+        Specification<AuditEntry> spec = Specification.unrestricted();
         if (actorId != null) {
             spec = spec.and((root, q, cb) -> cb.equal(root.get("actorId"), actorId));
         }
@@ -127,7 +127,7 @@ public class AuditQueryService {
     private JsonNode readTree(String json) {
         try {
             return objectMapper.readTree(json);
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             return objectMapper.getNodeFactory().textNode(json);
         }
     }

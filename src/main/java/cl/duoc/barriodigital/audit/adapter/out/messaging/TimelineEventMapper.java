@@ -2,9 +2,9 @@ package cl.duoc.barriodigital.audit.adapter.out.messaging;
 
 import cl.duoc.barriodigital.audit.domain.AuditSummaryFactory;
 import cl.duoc.barriodigital.audit.domain.TimelineAuditCommand;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
@@ -63,7 +63,7 @@ public class TimelineEventMapper {
         }
         try {
             return objectMapper.readValue(json, TimelineEnvelope.class);
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             throw new NonRetryableEventException("JSON invalido", ex);
         }
     }
@@ -118,7 +118,7 @@ public class TimelineEventMapper {
         }
         try {
             return objectMapper.writeValueAsString(node);
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             throw new NonRetryableEventException("Payload invalido: before/after", ex);
         }
     }
