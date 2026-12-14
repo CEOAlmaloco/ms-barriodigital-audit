@@ -4,6 +4,17 @@ Timeline de **auditoría** (BarrioDigital). Consume `requests.events` y `audit.t
 
 Puerto: **8087**
 
+## Base de datos: migraciones Flyway (EP3.5-06)
+
+- Esquema propio `BD_AUDIT`: dueño `BD_AUDIT` (solo migra) y usuario de aplicación `BD_AUDIT_APP`. Los crea un ADMIN con `barriodigital-infra/db/create-users.sql`.
+- Los SQL versionados están en `src/main/resources/db/migration` (`V1__baseline.sql` y `R__grants.sql`). Hibernate corre con `ddl-auto: ${JPA_DDL_AUTO:validate}`: valida, no crea ni cambia tablas.
+- Cambio de esquema = nuevo `V<n>__descripcion.sql`; nunca se edita uno ya aplicado. Si se agrega una tabla, se agrega su `GRANT` en `R__grants.sql`.
+- Audit es append-only: `BD_AUDIT_APP` solo tiene `SELECT` e `INSERT` sobre `AUDIT_ENTRIES`; `UPDATE` y `DELETE` fallan con ORA-41900 (verificado en CI).
+- Aplicar: `barriodigital-infra/apps/secrets/migrate-db.sh` (lee los SQL del jar) o el contenedor `flyway/flyway` con `-placeholders.app_user=BD_AUDIT_APP`. Un entorno nuevo queda listo solo con las migraciones.
+- Historial (conectado como dueño): `SELECT "installed_rank","version","description","success" FROM "flyway_schema_history" ORDER BY "installed_rank";`
+- `ORACLE_SCHEMA` (por defecto `BD_AUDIT`) fija el esquema de la sesión (`ALTER SESSION SET CURRENT_SCHEMA`); `ORACLE_USER` es `BD_AUDIT_APP`.
+- Requiere Oracle 23ai o superior. El job `migrations` de CI aplica las migraciones a un Oracle Free y corre `OracleSchemaValidationTest` (Hibernate `validate`); en local se omite sin `ORACLE_IT_URL`.
+
 ## Contratos
 
 Contratos vigentes en `barriodigital-infra` ([índice](https://github.com/CEOAlmaloco/barriodigital-infra/blob/develop/docs/contratos/README.md)):
@@ -14,7 +25,7 @@ Contratos vigentes en `barriodigital-infra` ([índice](https://github.com/CEOAlm
 
 ## Persistencia
 
-Oracle Autonomous, el mismo patrón que `ms-barriodigital-requests`: `.env` local, wallet fuera del repo, Hibernate con `ddl-auto: update`.
+Oracle Autonomous, el mismo patrón que `ms-barriodigital-requests`: `.env` local, wallet fuera del repo, Hibernate con `ddl-auto: validate` (esquema por Flyway).
 
 Dependencias base: Spring Boot 3.3.5, Java 21, `spring-kafka`, `data-jpa`, `web`, `actuator` y driver Oracle (+ wallet).
 
@@ -86,3 +97,7 @@ docker run --rm -p 8087:8087 `
 
 - `contracts/openapi.json`: contrato HTTP del servicio, generado desde los controladores. `OpenApiContractTest` falla si una ruta, un parámetro o un cuerpo cambia sin actualizarlo. Para regenerarlo después de revisar el cambio: `./mvnw test -Dtest=OpenApiContractTest -Dopenapi.update=true`.
 - La CI corre las pruebas, busca secretos en los commits nuevos con gitleaks y escanea la imagen con Trivy. Falla si el cambio agrega una vulnerabilidad crítica que la rama destino no tenía; las existentes quedan en el resumen del job.
+
+## Identidad firmada entre servicios (EP3.5-07)
+
+Todo, salvo `/actuator/health`, exige `Authorization: Bearer` emitido por el BFF con audiencia `:` (`ServiceIdentityFilter`). Sin token válido responde 401 y no se lee ningún `X-User-*`; con token válido esos headers salen del claim, no de la red. Un token emitido para otro servicio no sirve. Las claves se leen de `BFF_JWKS_URL` (por defecto `http://bff:8080/internal/jwks.json`) y se refrescan al ver un `kid` nuevo, así una rotación no corta el servicio. Solo local: `EDGE_IDENTITY_REQUIRED=false`.
