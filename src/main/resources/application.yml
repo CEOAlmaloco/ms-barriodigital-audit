@@ -77,6 +77,11 @@ management:
   endpoint:
     health:
       show-details: when_authorized
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
   health:
     db:
       enabled: true

@@ -1,6 +1,7 @@
 package cl.duoc.barriodigital.audit.adapter.out.messaging;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.junit.jupiter.api.Test;
@@ -23,7 +24,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(OutputCaptureExtension.class)
 class AuditTimelineKafkaConfigTest {
 
-    private final TimelineEventMapper mapper = new TimelineEventMapper(new ObjectMapper());
+    private final TimelineEventMapper mapper = new TimelineEventMapper(JsonMapper.builder().build());
 
     @Test
     void eventoMuertoSoloDespuesDeEnviarALaDlt(CapturedOutput output) {
